@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixels Loyihasi: Maktabda Motivatsiya Tizimi (Realtime DB)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- FIREBASE SDK v9 (Compat versiyasi) - Veb uchun kerakli modullar -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        /* ==================================== */
+        /* === CSS KODI (style.css) === */
+        /* ==================================== */
+
+        :root {
+            --primary-color: #007bff; /* Moviy */
+            --secondary-color: #28a745; /* Yashil */
+            --warning-color: #ffc107; /* Sariq */
+            --danger-color: #dc3545; /* Qizil */
+            --background-color: #f4f7f6;
+            --card-background: white;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            --google-blue: #4285f4;
+            --reward-color: #ff9800; /* To'q Sariq (Do'kon uchun) */
+            --hover-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            --loading-color: #795548; /* Loading uchun */
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* --- Login Sahifasi Stillari --- */
+        #loginPage {
+            text-align: center;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background-color: var(--card-background);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-container h2 {
+            margin-bottom: 30px;
+        }
+        
+        .login-container input[type="text"],
+        .login-container input[type="password"],
+        .login-container button:not(.google-btn) {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 20px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        
+        .google-btn {
+            background-color: var(--google-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+        .google-btn i {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        .google-btn:hover {
+            background-color: #357ae8;
+        }
+
+        /* --- Umumiy Stil --- */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        main {
+            padding: 20px;
+            max-width: 1000px;
+            margin: 20px auto;
+        }
+
+        section {
+            background-color: var(--card-background);
+            padding: 30px;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s ease;
+        }
+
+        h2, h3, h4 {
+            color: var(--primary-color);
+        }
+
+        h2 {
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pixel-card {
+            background-color: #e9f5ff;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px solid var(--primary-color);
+        }
+
+        .pixel-count {
+            font-size: 3.5em;
+            font-weight: 700;
+            color: var(--secondary-color); 
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        /* Foyda Grid Stillari */
+        .foyda-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .foyda-item {
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #e8f5e9; /* Yengil Yashil */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+        .foyda-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+        .foyda-item h4 {
+            color: var(--secondary-color);
+            margin-top: 0;
+            border-bottom: 1px solid #c8e6c9;
+            padding-bottom: 10px;
+        }
+
+        /* Yangi Baho Qo'shish Formasi Stillari */
+        .grade-form-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+        }
+        .grade-input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .grade-form-container select, 
+        .grade-form-container input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            flex-grow: 1;
+            box-sizing: border-box;
+        }
+        
+        .grade-form-container button {
+            width: 100%;
+            padding: 12px;
+        }
+        
+        button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+
+        .login-container button:not(.google-btn) {
+            background-color: var(--primary-color); 
+        }
+        .login-container button:not(.google-btn):hover {
+            background-color: #0056b3;
+        }
+
+        /* --- Footer va Tablar Stillari --- */
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #333;
+            color: white;
+            margin-top: 30px;
+        }
+        
+        .logout-btn {
+            background-color: var(--danger-color);
+            padding: 8px 15px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        .logout-btn:hover {
+            background-color: #c82333;
+        }
+
+        .tabs-container {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            overflow-x: auto; 
+        }
+
+        .tab-button {
+            flex-grow: 1;
+            background-color: #ddd;
+            color: #333;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 5px 5px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s, color 0.3s;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .tab-button.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-bottom: 3px solid var(--warning-color);
+            transform: translateY(0);
+        }
+        
+        .tab-content {
+            padding: 20px;
+            border-radius: 0 10px 10px 10px;
+            background-color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            min-height: 250px;
+        }
+        
+        #gradesTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        #gradesTable th, #gradesTable td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        #gradesTable th {
+            background-color: #f2f2f2;
+            color: #555;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        #gradesTable tr:nth-child(even) { background-color: #f9f9f9; }
+        #gradesTable tr:hover { background-color: #f1f1f1; }
+        #gradesTable .grade-5 { color: var(--secondary-color); font-weight: 700; font-size: 1.1em; }
+        #gradesTable .grade-4 { color: var(--primary-color); font-weight: 600; }
+
+        /* --- MUKOFOTLAR DO'KONI STILLARI --- */
+        .rewards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .reward-item {
+            background-color: var(--card-background);
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .reward-item:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--hover-shadow);
+        }
+
+        /* Yangi rasmlar uchun stil */
+        .reward-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-bottom: 3px solid var(--reward-color);
+            transition: opacity 0.3s;
+        }
+
+        .reward-header {
+            background-color: var(--reward-color);
+            color: white;
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: 700;
+        }
+
+        .reward-body {
+            padding: 20px;
+        }
+
+        .reward-body p {
+            margin-bottom: 15px;
+            color: #555;
+            min-height: 50px; 
+            font-size: 0.9em;
+        }
+
+        .reward-cost {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--danger-color);
+            margin-bottom: 15px;
+            background-color: #ffe0b2;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid var(--reward-color);
+        }
+
+        .buy-btn {
+            background-color: var(--reward-color);
+            width: 100%;
+            padding: 10px 0;
+            font-size: 1em;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        .buy-btn:hover {
+            background-color: #e65100;
+            transform: none;
+        }
+
+        .purchased-item {
+            opacity: 0.8;
+        }
+        .purchased-item img {
+            opacity: 0.5;
+        }
+        .purchased-item .buy-btn {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .purchased-item .buy-btn:hover {
+            background-color: #6c757d;
+            transform: none;
+        }
+
+        /* --- Loading Stillari --- */
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: var(--loading-color);
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* --- Maxsus Modal Stillari (alert/confirm o'rniga) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: var(--card-background);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        .modal-overlay.open .modal-content {
+            transform: scale(1);
+        }
+        .modal-content h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+        .modal-actions button {
+            margin: 0 10px;
+        }
+        .modal-actions .cancel-btn {
+            background-color: #6c757d;
+        }
+        .modal-actions .cancel-btn:hover {
+            background-color: #5a6268;
+        }
+
+
+        /* --- Mobil Responsivlik --- */
+        @media (max-width: 768px) {
+            header {
+                padding: 20px 10px;
+            }
+            header h1 {
+                font-size: 1.8em;
+            }
+            .tabs-container {
+                flex-wrap: wrap; 
+                justify-content: center;
+            }
+            .tab-button {
+                 flex-basis: 48%; 
+                 min-width: unset;
+                 margin-bottom: 5px;
+            }
+            .login-container {
+                padding: 20px;
+            }
+             .rewards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- Loading Ekrani -->
+    <div id="loadingOverlay" style="display: flex;">
+        <div class="spinner"></div>
+        <p>Ma'lumotlar bazadan yuklanmoqda...</p>
+        <p style="font-size: 0.8em; color: #555;">(Firebase Realtime Database)</p>
+        <p id="loadingErrorTip" style="font-size: 0.8em; color: var(--danger-color); margin-top: 10px; text-align: center; max-width: 350px;">
+             Agar muammo davom etsa, Firebase Realtime DB qoidalarini tekshiring (".read": "true", ".write": "true").
+        </p>
+    </div>
+
+    <!-- Maxsus Xabarlar Modali (alert/confirm o'rniga) -->
+    <div id="customModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="modalTitle">Xabar</h3>
+            <p id="modalMessage">Bu yerda xabar matni bo'ladi.</p>
+            <div id="modalActions" class="modal-actions">
+                <!-- Tugmalar JS orqali qo'shiladi -->
+            </div>
+        </div>
+    </div>
+
+
+    <div id="loginPage" style="display: none;">
+        <header>
+            <h1>🌟 PIXELS Loyihasiga Kirish</h1>
+            <p>O'z Pixellaringizni kuzatish uchun kiring.</p>
+        </header>
+        
+        <section id="loginFormSection">
+            <div class="login-container">
+                <h2>O'quvchi Kirishi</h2>
+                
+                <p id="loginError" style="color: var(--danger-color); margin-bottom: 20px; display: none;">Login yoki parol noto'g'ri. Iltimos, tekshiring.</p>
+                
+                <input type="text" id="usernameInput" placeholder="Login (ID/F.I.Sh.)" required value="ali_uz">
+                <input type="password" id="passwordInput" placeholder="Parol" required value="yangi_parol123">
+                <button onclick="attemptLogin()" id="loginBtn">Kirish</button>
+                
+                <p style="margin-top: 15px; font-size: 0.9em; color: var(--danger-color);">
+                    **Test uchun Login: ali_uz, Parol: yangi_parol123**
+                </p>
+                
+            </div>
+        </section>
+    </div>
+
+    <div id="mainContent" style="display: none;">
+        <header>
+            <h1 id="welcomeMessage"></h1> 
+            <p>A'lo baholar va faollik uchun mukofotlangan kelajak! <button onclick="logout()" class="logout-btn">Chiqish</button></p>
+        </header>
+
+        <main>
+            <div class="tabs-container">
+                <button class="tab-button active" onclick="showTab('tab-umumiy', this)">1. ⚡ Umumiy Tushuncha</button>
+                <button class="tab-button" onclick="showTab('tab-pixels', this)">2. 📊 Mening Pixellarim</button>
+                <button class="tab-button" onclick="showTab('tab-baholar', this)">3. 📝 Baholarim tarixi</button>
+                <button class="tab-button" onclick="showTab('tab-shop', this)">4. 🏆 Mukofotlar Do'koni</button>
+            </div>
+
+            <section id="tab-umumiy" class="tab-content">
+                <h2>⚡ Pixels Loyihasiga Kirish</h2>
+                <p>Pixels – bu maktab oʻquvchilarining intilishi, aʼlo oʻqishi va ijtimoiy faolligini ragʻbatlantirishga qaratilgan zamonaviy motivatsiya tizimidir.</p>
+                
+                <hr>
+
+                <h3>🎁 Pixels Nimalarga Sarflanadi?</h3>
+                <div class="foyda-grid">
+                    <div class="foyda-item">
+                        <h4>O'quv Chegirmasi 💰</h4>
+                        <p>Har bir yig'ilgan 10 Pixels uchun keyingi oy to'loviga 1% chegirma oling (Maks. 10%).</p>
+                    </div>
+                    <div class="foyda-item">
+                        <h4>Maxsus Sovg'alar 🏆</h4>
+                        <p>Oy oxirida qimmatbaho sovg'alar (planshet, sport anjomi) yutish imkoniyati.</p>
+                    </div>
+                    <div class="foyda-item">
+                        <h4>Sayyohlik Imkoniyatlari ✈️</h4>
+                        <p>To'plangan Pixelslar evaziga turli tadbirlarda va sayohatlarda qatnashing.</p>
+                    </div>
+                </div>
+
+                <hr>
+
+                <h3>📜 Pixels Qoidalari</h3>
+                <ul>
+                    <li>"5" baho uchun: 5 Pixels</li>
+                    <li>"4" baho uchun: 3 Pixels</li>
+                    <li>Barcha pixellarni oy oxirida pulga almashtirish imkoniyati.</li>
+                </ul>
+            </section>
+
+            <section id="tab-pixels" class="tab-content" style="display:none;">
+                <h2>📊 Mening Pixellarim</h2>
+                <div class="pixel-card">
+                    <p>Jami yig'ilgan Pixellar:</p>
+                    <div id="totalPixels" class="pixel-count">0</div>
+                </div>
+
+                <h3>💰 Potensial Chegirmam</h3>
+                <p style="text-align: center; font-size: 1.2em;">
+                    Joriy to'lov uchun chegirma miqdori: 
+                    <span id="discountValue" style="font-weight: bold; color: var(--danger-color);">0%</span>
+                </p>
+
+                <h3 style="margin-top: 40px;">➕ Baho va Pixel qo'shish (Admin bo'limi)</h3>
+                
+                <div class="grade-form-container">
+                    <div class="grade-input-group">
+                        <select id="subjectSelect">
+                            <option value="">Fan tanlang</option>
+                            <option value="Matematika">Matematika</option>
+                            <option value="Ona tili">Ona tili</option>
+                            <option value="Ingliz tili">Ingliz tili</option>
+                            <option value="Fizika">Fizika</option>
+                            <option value="Informatika">Informatika</option>
+                            <option value="Tarix">Tarix</option>
+                            <option value="Boshqa fan">Boshqa fan</option>
+                        </select>
+                        <input type="number" id="gradeInput" placeholder="Baho (4 yoki 5)" min="4" max="5">
+                    </div>
+                    <button onclick="addPixels()">Pixel Qo'shish & Saqlash</button>
+                </div>
+                
+                <p class="sample-info" style="text-align: center; margin-top: 20px;">Diqqat: Ushbu funksiya real tizimda adminlar yoki o'qituvchilar uchun mo'ljallangan.</p>
+            </section>
+
+            <section id="tab-baholar" class="tab-content" style="display:none;">
+                <h2>📝 Mening Oxirgi Baholarim Tarixi</h2>
+                <p class="sample-info">Oxirgi kiritilgan baholaringiz va ular uchun olingan Pixelslar ro'yxati.</p>
+                <table id="gradesTable">
+                    <thead>
+                        <tr>
+                            <th>Sana</th>
+                            <th>Fan/Vazifa</th>
+                            <th>Baho</th>
+                            <th>Olingan Pixels</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Ma'lumotlar bu yerga JavaScript orqali joylanadi -->
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="tab-shop" class="tab-content" style="display:none;">
+                <h2>🏆 Pixels Mukofotlar Do'koni</h2>
+                <p>Yig'ilgan Pixellaringizni ajoyib sovg'alar va imtiyozlarga almashtiring. Tezroq yig'ishga harakat qiling!</p>
+                
+                <div class="pixel-card" style="margin-bottom: 30px; background-color: #fff3e0; border-color: var(--reward-color);">
+                    <p>Sizdagi Pixellar:</p>
+                    <div id="shopPixelCount" class="pixel-count" style="color: var(--reward-color);">0</div>
+                </div>
+
+                <div id="rewardsGrid" class="rewards-grid">
+                    <!-- Mukofotlar bu yerga JavaScript orqali joylanadi -->
+                </div>
+            </section>
+
+        </main>
+
+        <footer>
+            <p>&copy; 2025 Maktab Pixels Loyihasi. Barcha huquqlar himoyalangan.</p>
+        </footer>
+    </div>
+
+    <script>
+        /* ================================================= */
+        /* === JAVASCRIPT KODI - FIREBASE BILAN INTEGRATSIYA === */
+        /* ================================================= */
+
+        // 🔥 FIREBASE KONFIGURATSIYASI 
+        // Ushbu konfiguratsiya test loyihasiga tegishli.
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0dqZ96kFViab1H4rEjkG8obRjOW3Va9k",
+            authDomain: "index-86538.firebaseapp.com",
+            databaseURL: "https://index-86538-default-rtdb.firebaseio.com", 
+            projectId: "index-86538",
+            storageBucket: "index-86538.firebasestorage.app",
+            messagingSenderId: "980512494606",
+            appId: "1:980512494606:web:08299265410bcfb32c585f",
+            measurementId: "G-6SSG2EXZ2V"
+        };
+
+        // GLOBAL O'ZGARUVCHILAR VA FIREBASE NI ISHGA TUSHIRISH
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = app.database();
+        const studentsRef = database.ref('students'); // RTDB ichidagi asosiy tugun
+
+        let studentsData = {}; // Barcha o'quvchilar ma'lumotlari
+        let currentPixels = 0;
+        const MAX_DISCOUNT_PERCENT = 10;
+        const PIXELS_PER_PERCENT = 10;
+        let loggedInUser = null; 
+
+        const TEST_USER_PASSWORD = "yangi_parol123";
+
+        // MUKOFOT MA'LUMOTLARI - endi rasm URL'lari bilan
+        const rewardsData = [
+            { 
+                id: 'discount_5', 
+                name: '5% Chegirma Kuponi', 
+                cost: 50, 
+                description: 'Keyingi oy uchun 5% toʻlov chegirmasi. Ikkita bo\'lishi mumkin emas.', 
+                icon: '💰', 
+                imageUrl: 'https://placehold.co/300x150/007bff/ffffff?text=5%25+CHEGIRMA+KUPONI' 
+            },
+            { 
+                id: 'cinema_ticket', 
+                name: 'Kino Chiptasi', 
+                cost: 80, 
+                description: 'Bitta doʻstingiz bilan birgalikda kinoga borish chiptasi. 1 marta sotib olish mumkin.', 
+                icon: '🎟️', 
+                imageUrl: 'https://placehold.co/300x150/e91e63/ffffff?text=KINO+CHIPTASI' 
+            },
+            { 
+                id: 'book', 
+                name: 'Kitob Sovgʻasi', 
+                cost: 30, 
+                description: 'Siz tanlagan 50,000 soʻm qiymatidagi kitob. Har oy 3 tagacha sotib olish mumkin.', 
+                icon: '📚', 
+                imageUrl: 'https://placehold.co/300x150/4caf50/ffffff?text=ENG+YAXSHI+KITOB' 
+            },
+            { 
+                id: 'pizza_party', 
+                name: 'Sinfiy Pizza', 
+                cost: 150, 
+                description: 'Eng faol 5 oʻquvchi uchun sinfiy pizza kechasi. Faqat 1 marta sotib olish mumkin.', 
+                icon: '🍕', 
+                imageUrl: 'https://placehold.co/300x150/ffc107/333333?text=PIZZA+PARTY' 
+            }
+        ];
+
+        
+        /**
+         * Custom Modal (Alert/Confirm o'rniga)
+         * Bu funksiya xabarlarni va tasdiqlash dialoglarini chiroyli ko'rinishda chiqaradi.
+         * @param {string} title - Modal sarlavhasi
+         * @param {string} message - Modal ichidagi xabar matni
+         * @param {string} type - 'alert' yoki 'confirm'
+         * @returns {Promise<boolean>} - 'confirm' bo'lganda foydalanuvchi tanlovini qaytaradi
+         */
+        function customModal(title, message, type = 'alert') {
+            return new Promise(resolve => {
+                const modalOverlay = document.getElementById('customModal');
+                const modalTitle = document.getElementById('modalTitle');
+                const modalMessage = document.getElementById('modalMessage');
+                const modalActions = document.getElementById('modalActions');
+
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalActions.innerHTML = ''; // Eski tugmalarni o'chirish
+
+                if (type === 'alert') {
+                    // ALERT: Faqat "OK" tugmasi
+                    const okBtn = document.createElement('button');
+                    okBtn.textContent = 'OK';
+                    okBtn.classList.add('ok-btn');
+                    okBtn.onclick = () => {
+                        modalOverlay.classList.remove('open');
+                        resolve(true); // alert uchun har doim true
+                    };
+                    modalActions.appendChild(okBtn);
+
+                } else if (type === 'confirm') {
+                    // CONFIRM: "Ha" va "Yo'q" tugmalari
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.textContent = 'Ha, Sotib Olish';
+                    confirmBtn.classList.add('confirm-btn');
+                    
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.textContent = 'Bekor Qilish';
+                    cancelBtn.classList.add('cancel-btn');
+
+                    confirmBtn.onclick = () => {
+                        modalOverlay.classList.remove('open');
+                        resolve(true); // Ha bosildi
+                    };
+
+                    cancelBtn.onclick = () => {
+                        modalOverlay.classList.remove('open');
+                        resolve(false); // Yo'q bosildi
+                    };
+
+                    modalActions.appendChild(confirmBtn);
+                    modalActions.appendChild(cancelBtn);
+                }
+
+                modalOverlay.classList.add('open');
+            });
+        }
+
+
+        // ------------------------------------------
+        // MA'LUMOTLARNI FIREBASE'DAN O'QISH (ONCE)
+        // ------------------------------------------
+
+        /**
+         * Firebase'dan barcha o'quvchilar ma'lumotlarini yuklaydi.
+         * Agar muvaffaqiyatli bo'lsa, login sahifasini ko'rsatadi.
+         */
+        function loadStudentsData() {
+            // Loading ekrani hozircha yashiringan bo'lishi kerak, chunki qoidalar to'g'rilandi.
+            // Lekin yuklash jarayoni kechiksa, u turadi.
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.style.display = 'flex';
+
+            // on/value - ma'lumotlar bazadan yuklanganda yoki o'zgarganda ishlaydi (Realtime)
+            studentsRef.on('value', (snapshot) => {
+                loadingOverlay.style.display = 'none'; // Yuklash tugadi
+
+                if (snapshot.exists()) {
+                    studentsData = snapshot.val();
+                    
+                    // Agar foydalanuvchi tizimda bo'lsa, ma'lumotlarni yangilash
+                    if (loggedInUser && studentsData[loggedInUser]) {
+                        updateUserData(studentsData[loggedInUser]);
+                    }
+
+                    // Agar login sahifasi ko'rinib turgan bo'lsa, uni yashirmaymiz.
+                    // Agar tizimda bo'lsa, asosiy kontentni ko'rsatamiz.
+                    if (loggedInUser && document.getElementById('mainContent').style.display !== 'block') {
+                        showMainContent();
+                    } else if (!loggedInUser) {
+                        document.getElementById('loginPage').style.display = 'flex';
+                    }
+
+                } else {
+                    // Baza bo'sh bo'lsa, test ma'lumotlarini yaratish
+                    console.log("Firebase bo'sh. Test ma'lumotlari yaratilmoqda...");
+                    createInitialData();
+                }
+            }, (error) => {
+                // Xatolikni Custom Modal orqali ko'rsatish
+                loadingOverlay.style.display = 'none'; 
+                customModal(
+                    "Xatolik!", 
+                    `Ma'lumotlar bazadan yuklanmadi: ${error.message}. Iltimos, Firebase qoidalarini tekshiring.`, 
+                    'alert'
+                );
+                console.error("Firebase'dan yuklashda xato:", error);
+            });
+        }
+
+        /**
+         * Baza bo'sh bo'lsa, dastlabki ma'lumotlarni yaratish va saqlash.
+         */
+        function createInitialData() {
+            studentsData = {
+                'ali_uz': {
+                    fullName: "Ali Axmadov",
+                    password: TEST_USER_PASSWORD, 
+                    pixels: 105, 
+                    grades: [
+                        { subject: "Matematika", grade: 5, pixels: 5, date: new Date().toLocaleDateString('uz-UZ') },
+                        { subject: "Ingliz tili", grade: 4, pixels: 3, date: new Date(Date.now() - 86400000).toLocaleDateString('uz-UZ') }
+                    ],
+                    purchased: ['book'] // Sotib olingan mukofotlar IDlari
+                },
+                'nodira': {
+                    fullName: "Nodira Karimova",
+                    password: TEST_USER_PASSWORD,
+                    pixels: 40,
+                    grades: [],
+                    purchased: []
+                }
+            };
+            
+            // 🔥 Ma'lumotlarni Firebase'ga bir marta yozish (set)
+            studentsRef.set(studentsData)
+                .then(() => {
+                    console.log("Test ma'lumotlari muvaffaqiyatli saqlandi!");
+                    updateUserData(studentsData['ali_uz']); // Ali ma'lumotlarini yuklash
+                })
+                .catch(error => {
+                    console.error("Ma'lumotlarni saqlashda xato:", error);
+                    customModal("Saqlash Xatosi", "Test ma'lumotlarini Firebase'ga saqlashda xato yuz berdi.", 'alert');
+                });
+        }
+        
+        // ------------------------------------------
+        // LOGIN VA AUTENTIFIKATSIYA MANTIQI
+        // ------------------------------------------
+        
+        function attemptLogin() {
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
+            const loginError = document.getElementById('loginError');
+
+            loginError.style.display = 'none';
+            
+            if (!username || !password) {
+                 loginError.textContent = "Iltimos, login va parolni kiriting.";
+                 loginError.style.display = 'block';
+                 return;
+            }
+
+            // Student ma'lumotlarini tekshirish
+            const user = studentsData[username];
+
+            if (user && user.password === password) {
+                loggedInUser = username;
+                
+                // Login sahifasini yashirish va asosiy kontentni ko'rsatish
+                document.getElementById('loginPage').style.display = 'none';
+                showMainContent();
+                
+                // Foydalanuvchi ma'lumotlarini yangilash
+                updateUserData(user);
+                customModal("Xush Kelibsiz!", `${user.fullName} Pixels tizimiga muvaffaqiyatli kirdingiz.`, 'alert');
+
+            } else {
+                loginError.textContent = "Login yoki parol noto'g'ri. Iltimos, tekshiring.";
+                loginError.style.display = 'block';
+            }
+        }
+
+        function logout() {
+             customModal("Chiqish", "Tizimdan chiqishni xohlaysizmi?", 'confirm')
+                .then(confirmed => {
+                    if (confirmed) {
+                        loggedInUser = null;
+                        document.getElementById('mainContent').style.display = 'none';
+                        document.getElementById('loginPage').style.display = 'flex';
+                        // Tabni boshlash holatiga qaytarish
+                        showTab('tab-umumiy', document.querySelector('.tabs-container button'));
+                    }
+                });
+        }
+        
+        function showMainContent() {
+            document.getElementById('mainContent').style.display = 'block';
+            document.getElementById('loginPage').style.display = 'none';
+        }
+
+        // ------------------------------------------
+        // MA'LUMOTLARNI YANGILASH VA SAQLASH
+        // ------------------------------------------
+
+        /**
+         * Asosiy sahifadagi ma'lumotlarni yangilaydi.
+         * @param {Object} user - Joriy foydalanuvchining ma'lumotlari.
+         */
+        function updateUserData(user) {
+            currentPixels = user.pixels || 0;
+            
+            // 1. Umumiy ma'lumotlarni yangilash
+            document.getElementById('welcomeMessage').textContent = `Xush Kelibsiz, ${user.fullName}!`;
+            document.getElementById('totalPixels').textContent = currentPixels;
+            document.getElementById('shopPixelCount').textContent = currentPixels;
+
+            // 2. Chegirmani hisoblash
+            let discount = Math.floor(currentPixels / PIXELS_PER_PERCENT);
+            discount = Math.min(discount, MAX_DISCOUNT_PERCENT);
+            document.getElementById('discountValue').textContent = `${discount}%`;
+
+            // 3. Baholar tarixini yangilash
+            renderGradesHistory(user.grades || []);
+
+            // 4. Mukofotlar do'konini yangilash
+            renderRewardsShop();
+        }
+
+        // ------------------------------------------
+        // BAHOLAR MANTIQI
+        // ------------------------------------------
+
+        /**
+         * Yangi baho qo'shish va Pixelsni yangilash.
+         * 🔥 Bu funksiya ma'lumotlarni Firebase'ga saqlaydi (UPDATE/SET).
+         */
+        function addPixels() {
+            if (!loggedInUser) return;
+
+            const subject = document.getElementById('subjectSelect').value;
+            const grade = parseInt(document.getElementById('gradeInput').value);
+
+            if (!subject || (grade !== 4 && grade !== 5)) {
+                customModal("Diqqat!", "Iltimos, fanni tanlang va baho (4 yoki 5) ni to'g'ri kiriting.", 'alert');
+                return;
+            }
+
+            const pixelsEarned = (grade === 5) ? 5 : 3;
+            const today = new Date().toLocaleDateString('uz-UZ');
+
+            // 1. Yangi baho obyektini yaratish
+            const newGrade = {
+                subject: subject,
+                grade: grade,
+                pixels: pixelsEarned,
+                date: today
+            };
+            
+            // 2. Foydalanuvchi ma'lumotlarini lokal yangilash
+            studentsData[loggedInUser].pixels = (studentsData[loggedInUser].pixels || 0) + pixelsEarned;
+            if (!studentsData[loggedInUser].grades) {
+                studentsData[loggedInUser].grades = [];
+            }
+            studentsData[loggedInUser].grades.unshift(newGrade); // Eng yangi bahoni tepaga qo'shish
+
+            // 3. Firebase'ga yangi ma'lumotlarni yuborish (UPDATE)
+            const updates = {
+                pixels: studentsData[loggedInUser].pixels,
+                grades: studentsData[loggedInUser].grades
+            };
+
+            const userRef = database.ref(`students/${loggedInUser}`);
+            userRef.update(updates)
+                .then(() => {
+                    customModal("Muvaffaqiyat!", `${subject} fanidan ${grade} baho uchun ${pixelsEarned} Pixels qo'shildi! Ma'lumotlar saqlandi.`, 'alert');
+                    
+                    // Input maydonlarini tozalash
+                    document.getElementById('subjectSelect').value = '';
+                    document.getElementById('gradeInput').value = '';
+                    
+                    // Displayni yangilash (onSnapshot orqali avtomatik yangilanishi kerak, lekin tezlik uchun chaqiramiz)
+                    updateUserData(studentsData[loggedInUser]);
+                })
+                .catch(error => {
+                    console.error("Firebase'ga saqlashda xato:", error);
+                    customModal("Xatolik", "Pixels saqlanmadi. Firebase ulanishini tekshiring.", 'alert');
+                });
+        }
+
+        /**
+         * Baholar tarixini jadvalga kiritadi.
+         * @param {Array} grades - Baholar massivi.
+         */
+        function renderGradesHistory(grades) {
+            const tbody = document.querySelector('#gradesTable tbody');
+            tbody.innerHTML = ''; 
+
+            if (grades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Hali baholar kiritilmagan.</td></tr>';
+                return;
+            }
+
+            // Eng oxirgi 20 ta bahoni ko'rsatish
+            const recentGrades = grades.slice(0, 20); 
+
+            recentGrades.forEach(gradeItem => {
+                const row = tbody.insertRow();
+                row.insertCell().textContent = gradeItem.date || 'Noma\'lum';
+                row.insertCell().textContent = gradeItem.subject;
+                row.insertCell().innerHTML = `<span class="grade-${gradeItem.grade}">${gradeItem.grade}</span>`;
+                row.insertCell().textContent = gradeItem.pixels;
+            });
+        }
+
+        // ------------------------------------------
+        // MUKOFOTLAR DO'KONI MANTIQI
+        // ------------------------------------------
+
+        /**
+         * Mukofotlar do'konini yangilaydi.
+         */
+        function renderRewardsShop() {
+            const rewardsGrid = document.getElementById('rewardsGrid');
+            rewardsGrid.innerHTML = '';
+            
+            const userPurchased = studentsData[loggedInUser].purchased || [];
+
+            rewardsData.forEach(reward => {
+                // Har bir mukofot faqat bir marta sotib olinadi deb qabul qilamiz (soddalik uchun)
+                const isPurchased = userPurchased.includes(reward.id);
+                const itemClass = isPurchased ? 'reward-item purchased-item' : 'reward-item';
+                const buttonText = isPurchased ? 'Sotib Olingan' : 'Sotib Olish';
+                const isDisabled = isPurchased ? 'disabled' : (currentPixels < reward.cost ? 'disabled' : '');
+                const buttonTextColor = (currentPixels < reward.cost && !isPurchased) ? 'color: #999;' : '';
+
+                const rewardHTML = `
+                    <div class="${itemClass}">
+                        <div class="reward-header">${reward.icon} ${reward.name}</div>
+                        
+                        <!-- Rasm qismi qo'shildi -->
+                        <img 
+                            src="${reward.imageUrl}" 
+                            alt="${reward.name} rasmi" 
+                            onerror="this.onerror=null; this.src='https://placehold.co/300x150/cccccc/000000?text=Rasm+Mavjud+Emas';" 
+                        />
+
+                        <div class="reward-body">
+                            <!-- Pixel narxini yuqoriroqqa o'tkazish -->
+                            <div class="reward-cost">${reward.cost} Pixels</div>
+                            
+                            <p>${reward.description}</p>
+                            
+                            <button class="buy-btn" ${isDisabled} style="${buttonTextColor}" onclick="buyReward('${reward.id}', ${reward.cost})">
+                                ${buttonText}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                rewardsGrid.insertAdjacentHTML('beforeend', rewardHTML);
+            });
+        }
+
+        /**
+         * Mukofot sotib olish jarayoni.
+         * 🔥 Bu funksiya ma'lumotlarni Firebase'ga saqlaydi (UPDATE).
+         */
+        function buyReward(rewardId, cost) {
+            if (!loggedInUser) return;
+
+            if (currentPixels < cost) {
+                customModal("Pixels Yetarli Emas!", "Xarid qilish uchun Pixels yetarli emas. Ko'proq baho oling!", 'alert');
+                return;
+            }
+
+            if ((studentsData[loggedInUser].purchased || []).includes(rewardId)) {
+                customModal("Diqqat!", "Siz bu mukofotni allaqachon sotib olgansiz!", 'alert');
+                return;
+            }
+
+            const reward = rewardsData.find(r => r.id === rewardId);
+            
+            // Custom Confirm Modali
+            customModal(
+                "Tasdiqlash", 
+                `${reward.name} mukofotini ${cost} Pixels evaziga sotib olishni xohlaysizmi?`, 
+                'confirm'
+            ).then(confirmed => {
+                if (confirmed) {
+                    // 1. Lokal o'zgarishlar
+                    currentPixels -= cost;
+                    studentsData[loggedInUser].pixels = currentPixels;
+                    
+                    if (!studentsData[loggedInUser].purchased) {
+                        studentsData[loggedInUser].purchased = [];
+                    }
+                    studentsData[loggedInUser].purchased.push(rewardId);
+
+                    // 2. Firebase'ga yangilanishlarni yuborish (UPDATE)
+                    const updates = {
+                        pixels: currentPixels,
+                        purchased: studentsData[loggedInUser].purchased
+                    };
+
+                    const userRef = database.ref(`students/${loggedInUser}`);
+                    userRef.update(updates)
+                        .then(() => {
+                            customModal(
+                                "Muvaffaqiyat!", 
+                                `Tabriklaymiz! Siz ${reward.name}ni sotib oldingiz. Tez orada uni olish uchun bog'lanamiz.`, 
+                                'alert'
+                            );
+                            
+                            // onSnapshot tufayli bu avtomatik yangilanishi kerak, lekin ishlatamiz.
+                            updateUserData(studentsData[loggedInUser]); 
+                            
+                        })
+                        .catch(error => {
+                            console.error("Firebase'ga saqlashda xato:", error);
+                            customModal("Xatolik", "Xaridingiz saqlanmadi. Firebase ulanishini tekshiring.", 'alert');
+                        });
+                }
+            });
+        }
+
+        // ------------------------------------------
+        // INTERFEYS (UI) MANTIQI
+        // ------------------------------------------
+
+        /**
+         * Tablar o'rtasida o'tishni boshqaradi.
+         */
+        function showTab(tabId, clickedButton) {
+            // Barcha tab kontentlarini yashirish
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+
+            // Tanlangan tab kontentini ko'rsatish
+            document.getElementById(tabId).style.display = 'block';
+
+            // Barcha tugmalardan 'active' klassini olib tashlash
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Bosilgan tugmaga 'active' klassini qo'shish
+            if (clickedButton) {
+                clickedButton.classList.add('active');
+            }
+        }
+
+        // Ilovani ishga tushirish
+        window.onload = function() {
+            loadStudentsData();
+            showTab('tab-umumiy', document.querySelector('.tabs-container button')); 
+            
+            // Xatolik ogohlantirishini bir necha soniyadan keyin yashirish
+            setTimeout(() => {
+                const errorTip = document.getElementById('loadingErrorTip');
+                if(errorTip) errorTip.style.display = 'none';
+            }, 5000); 
+        };
+    </script>
+</body>
+</html>
